@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Booking Confirmation - BookMyTicket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <a href="/bookings">My Bookings</a>
+            <th:block th:if="${isAdmin}">
+                <a href="/admin/dashboard">Admin</a>
+            </th:block>
+            <div class="nav-user">
+                <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                <a href="/logout" style="font-size:0.85rem;">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- Booking Receipt styled like a real ticket -->
+        <div class="receipt">
+            <!-- Receipt Header -->
+            <div class="receipt-header">
+                <div style="font-size:2rem; margin-bottom:0.5rem;">🎫</div>
+                <h2>Booking Confirmed!</h2>
+                <div class="booking-id">BOOKING #<span th:text="${booking.bookingId}">1001</span></div>
+            </div>
+
+            <!-- Receipt Body -->
+            <div class="receipt-body">
+                <!-- Event Details -->
+                <div class="receipt-row">
+                    <span class="label">Event</span>
+                    <span class="value" th:text="${booking.eventName}">Event Name</span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Category</span>
+                    <span class="value" th:text="${booking.category}">Concert</span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Venue</span>
+                    <span class="value" th:text="${booking.venueName + ', ' + booking.city}">Venue, City</span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Booked On</span>
+                    <span class="value" th:text="${#temporals.format(booking.bookingDate, 'dd-MM-yyyy, hh:mm a')}">15-11-2026</span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Status</span>
+                    <span class="value">
+                        <span class="status-badge"
+                              th:classappend="'status-' + ${booking.status}"
+                              th:text="${booking.status}">confirmed</span>
+                    </span>
+                </div>
+
+                <hr class="receipt-divider"/>
+
+                <!-- Customer Details -->
+                <div class="receipt-row">
+                    <span class="label">Name</span>
+                    <span class="value" th:text="${userName}">Customer Name</span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Email</span>
+                    <span class="value" th:text="${userEmail}">email@example.com</span>
+                </div>
+
+                <hr class="receipt-divider"/>
+
+                <!-- Seats -->
+                <h4 style="margin:0.5rem 0;">Seat Details</h4>
+                <div class="receipt-seats-list">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Seat</th>
+                                <th>Category</th>
+                                <th style="text-align:right;">Price (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="seat : ${booking.seats}">
+                                <td th:text="${seat.seatNumber}">A1</td>
+                                <td th:text="${seat.seatCategory}">VIP</td>
+                                <td style="text-align:right;">
+                                    ₹<span th:text="${#numbers.formatDecimal(seat.basePrice, 1, 'COMMA', 2, 'POINT')}">49.00</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <hr class="receipt-divider"/>
+
+                <!-- Price Breakdown -->
+                <div class="receipt-row">
+                    <span class="label">Base Amount</span>
+                    <span class="value">₹<span th:text="${#numbers.formatDecimal(booking.baseAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Estimated Tax (18%)</span>
+                    <span class="value">₹<span th:text="${#numbers.formatDecimal(booking.gstAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+                <div class="receipt-total">
+                    <span>Total Paid</span>
+                    <span>₹<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+
+                <hr class="receipt-divider"/>
+
+                <!-- Payment Info -->
+                <div th:if="${booking.paymentMethod}" class="receipt-row">
+                    <span class="label">Payment Method</span>
+                    <span class="value" th:text="${booking.paymentMethod}">Credit Card</span>
+                </div>
+                <div th:if="${booking.transactionId}" class="receipt-row">
+                    <span class="label">Transaction ID</span>
+                    <span class="value" style="font-family:monospace;" th:text="${booking.transactionId}">TXN123</span>
+                </div>
+            </div>
+
+            <!-- Receipt Footer -->
+            <div class="receipt-footer">
+                <p>Thank you for your booking! Reference: #<span th:text="${booking.bookingId}">1001</span></p>
+                <p style="margin-top:0.25rem;">Please carry a valid photo ID to the venue. This receipt is your e-ticket.</p>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="text-align:center; margin-top:1.5rem; display:flex; gap:1rem; justify-content:center;">
+            <a href="/bookings" class="btn btn-secondary">← My Bookings</a>
+            <a href="/events" class="btn btn-primary">Browse More Events</a>
+        </div>
+    </div>
+</body>
+</html>

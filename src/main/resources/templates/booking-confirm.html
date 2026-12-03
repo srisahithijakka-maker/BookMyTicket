@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Confirm Booking - BookMyTicket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <a href="/bookings">My Bookings</a>
+            <div class="nav-user">
+                <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                <a href="/logout" style="font-size:0.85rem;">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="confirm-card">
+            <h2>📋 Confirm Your Booking</h2>
+
+            <!-- Event Info -->
+            <div style="padding-bottom:1.25rem; border-bottom:1px solid var(--border); margin-bottom:1.5rem;">
+                <h3 th:text="${event.eventName}">Event Name</h3>
+                <p style="color:var(--text-light); margin-top:0.25rem;">
+                    📅 <span th:text="${#temporals.format(event.eventDate, 'dd-MM-yyyy')}">15-11-2026</span> •
+                    📍 <span th:text="${event.venueName + ', ' + event.city}">Venue</span>
+                </p>
+            </div>
+
+            <!-- Selected Seats Table -->
+            <h4 style="margin-bottom:0.5rem;">Selected Seats</h4>
+            <div class="receipt-seats-list">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Seat</th>
+                            <th>Category</th>
+                            <th style="text-align:right;">Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="seat : ${selectedSeats}">
+                            <td th:text="${seat.seatNumber}">A1</td>
+                            <td th:text="${seat.seatCategory}">VIP</td>
+                            <td style="text-align:right;">
+                                ₹<span th:text="${#numbers.formatDecimal(seat.basePrice, 1, 'COMMA', 2, 'POINT')}">49.00</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div style="margin-top:1.5rem;">
+                <div class="receipt-row">
+                    <span class="label">Base Amount</span>
+                    <span class="value">₹<span th:text="${#numbers.formatDecimal(baseTotal, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+                <div class="receipt-row">
+                    <span class="label">Estimated Tax (18%)</span>
+                    <span class="value">₹<span th:text="${#numbers.formatDecimal(gstAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+                <hr class="receipt-divider"/>
+                <div class="receipt-total">
+                    <span>Total Payable</span>
+                    <span>₹<span th:text="${#numbers.formatDecimal(totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span></span>
+                </div>
+            </div>
+
+            <!-- Payment Method Selection -->
+            <form method="post" action="/bookings/create">
+                <input type="hidden" name="eventId" th:value="${event.eventId}"/>
+                <th:block th:each="seatId : ${seatIds}">
+                    <input type="hidden" name="seatIds" th:value="${seatId}"/>
+                </th:block>
+
+                <h4 style="margin:1.5rem 0 0.75rem;">Payment Method</h4>
+                <div class="payment-options">
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="Credit Card" checked/>
+                        <span>💳 Credit / Debit Card</span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="PayPal"/>
+                        <span>🅿️ PayPal</span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="Digital Wallet"/>
+                        <span>📱 Digital Wallet</span>
+                    </label>
+                    <label class="payment-option">
+                        <input type="radio" name="paymentMethod" value="Bank Transfer"/>
+                        <span>🏦 Bank Transfer</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-block btn-lg">
+                    Pay ₹<span th:text="${#numbers.formatDecimal(totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span> →
+                </button>
+
+                <div style="text-align:center; margin-top:1rem;">
+                    <a th:href="@{/events/{id}(id=${event.eventId})}" class="btn btn-secondary">← Go Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

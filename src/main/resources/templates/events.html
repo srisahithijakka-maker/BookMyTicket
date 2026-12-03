@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Events - BookMyTicket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <th:block th:if="${loggedIn}">
+                <a href="/bookings">My Bookings</a>
+                <a th:if="${isAdmin}" href="/admin/dashboard">Admin</a>
+                <div class="nav-user">
+                    <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                    <a href="/logout" style="font-size:0.85rem;">Logout</a>
+                </div>
+            </th:block>
+            <th:block th:unless="${loggedIn}">
+                <a href="/login">Sign In</a>
+                <a href="/signup" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:white;">Sign Up</a>
+            </th:block>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- Flash messages -->
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="page-header">
+            <h1>🎫 Upcoming Events</h1>
+            <p>Book tickets for top concerts, sports, and live shows</p>
+        </div>
+
+        <div class="events-grid">
+            <div th:each="event : ${events}" class="card event-card">
+                <div class="card-body">
+                    <!-- Category Badge -->
+                    <span class="event-category"
+                          th:classappend="'cat-' + ${event.category}"
+                          th:text="${event.category}">Concert</span>
+
+                    <h3 th:text="${event.eventName}">Event Name</h3>
+
+                    <div class="event-meta">
+                        <span>📅 <span th:text="${#temporals.format(event.eventDate, 'dd-MM-yyyy')}">15-11-2026</span>
+                              &nbsp;•&nbsp;
+                              <span th:text="${#temporals.format(event.eventTime, 'hh:mm a')}">07:00 PM</span>
+                        </span>
+                        <span>📍 <span th:text="${event.venueName + ', ' + event.city}">Venue, City</span></span>
+                    </div>
+
+                    <div class="card-footer">
+                        <div>
+                            <div class="price-tag">
+                                ₹<span th:text="${#numbers.formatDecimal(event.startingPrice, 1, 'COMMA', 2, 'POINT')}">49.00</span>
+                                <small>onwards</small>
+                            </div>
+                            <span class="seats-badge" th:text="${event.availableSeats + ' seats left'}">10 seats left</span>
+                        </div>
+                        <a th:href="@{/events/{id}(id=${event.eventId})}" class="btn btn-primary">Book Now →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <div th:if="${#lists.isEmpty(events)}" style="text-align:center; padding:4rem 0; color:var(--text-light);">
+            <h3>No events available right now</h3>
+            <p>Check back soon for upcoming events!</p>
+        </div>
+    </div>
+</body>
+</html>

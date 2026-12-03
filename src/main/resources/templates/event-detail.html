@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${event.eventName + ' - BookMyTicket'}">Event - BookMyTicket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <th:block th:if="${loggedIn}">
+                <a href="/bookings">My Bookings</a>
+                <a th:if="${isAdmin}" href="/admin/dashboard">Admin</a>
+                <div class="nav-user">
+                    <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                    <a href="/logout" style="font-size:0.85rem;">Logout</a>
+                </div>
+            </th:block>
+            <th:block th:unless="${loggedIn}">
+                <a href="/login">Sign In</a>
+                <a href="/signup" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:white;">Sign Up</a>
+            </th:block>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <!-- Event Header -->
+        <div class="event-detail-header">
+            <span class="event-category"
+                  th:classappend="'cat-' + ${event.category}"
+                  th:text="${event.category}">Concert</span>
+
+            <h1 th:text="${event.eventName}">Event Name</h1>
+            <p th:text="${event.description}" style="color:var(--text-light); margin-top:0.5rem;"></p>
+
+            <div class="event-info-grid">
+                <div class="info-item">
+                    <span class="info-label">📅 Date &amp; Time</span>
+                    <span class="info-value">
+                        <span th:text="${#temporals.format(event.eventDate, 'dd-MM-yyyy')}">15-11-2026</span>
+                        at <span th:text="${#temporals.format(event.eventTime, 'hh:mm a')}">07:00 PM</span>
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">📍 Venue</span>
+                    <span class="info-value" th:text="${event.venueName}">Venue</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">🏙️ City</span>
+                    <span class="info-value" th:text="${event.city}">City</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">🎟️ Available</span>
+                    <span class="info-value">
+                        <span th:text="${event.availableSeats}">0</span> seats
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seat Map -->
+        <form id="seatForm" method="post" action="/bookings/confirm">
+            <input type="hidden" name="eventId" th:value="${event.eventId}"/>
+
+            <div class="card" style="padding:1.5rem;">
+                <h2 style="margin-bottom:1rem;">Select Your Seats</h2>
+
+                <!-- Legend -->
+                <div class="seat-legend">
+                    <div class="legend-item"><div class="legend-box legend-available"></div> Available</div>
+                    <div class="legend-item"><div class="legend-box legend-booked"></div> Booked</div>
+                    <div class="legend-item"><div class="legend-box legend-selected"></div> Selected</div>
+                </div>
+
+                <!-- Seats grouped by category -->
+                <div class="seat-map">
+                    <div th:each="entry : ${seatsByCategory}" class="seat-category-group">
+                        <h4>
+                            <span th:text="${entry.key}">VIP</span>
+                            <span class="tier-price">
+                                — ₹<span th:text="${#numbers.formatDecimal(entry.value[0].basePrice, 1, 'COMMA', 2, 'POINT')}">49.00</span> per seat
+                            </span>
+                        </h4>
+                        <div class="seats-row">
+                            <div th:each="seat : ${entry.value}"
+                                 th:classappend="${seat.booked ? 'booked' : 'available'}"
+                                 class="seat"
+                                 th:attr="data-seat-id=${seat.seatId},
+                                          data-price=${seat.basePrice},
+                                          data-category=${seat.seatCategory},
+                                          onclick=${seat.booked ? '' : 'toggleSeat(this)'}">
+                                <span class="seat-label" th:text="${seat.seatNumber}">A1</span>
+                                <span class="seat-price">₹<span th:text="${#numbers.formatDecimal(seat.basePrice, 1, 'COMMA', 2, 'POINT')}">49</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden inputs for selected seat IDs (populated by JS) -->
+            <div id="selectedSeatInputs"></div>
+
+            <!-- Selection Summary Bar (sticky at bottom) -->
+            <div id="selectionSummary" class="selection-summary" style="display:none;">
+                <div class="summary-text">
+                    <strong id="seatCount">0</strong> seat(s) selected
+                </div>
+                <div>
+                    <span style="color:var(--text-light); font-size:0.85rem;">Subtotal: </span>
+                    <span class="summary-total">₹<span id="subtotal">0.00</span></span>
+                    <span style="color:var(--text-light); font-size:0.75rem;"> + 18% Tax</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg" id="proceedBtn">
+                    Proceed to Book →
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const selectedSeats = new Set();
+        let totalPrice = 0;
+
+        function toggleSeat(el) {
+            const seatId = el.getAttribute('data-seat-id');
+            const price = parseFloat(el.getAttribute('data-price'));
+
+            if (selectedSeats.has(seatId)) {
+                // Deselect
+                selectedSeats.delete(seatId);
+                el.classList.remove('selected');
+                el.classList.add('available');
+                totalPrice -= price;
+            } else {
+                // Select
+                selectedSeats.add(seatId);
+                el.classList.remove('available');
+                el.classList.add('selected');
+                totalPrice += price;
+            }
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const summary = document.getElementById('selectionSummary');
+            const countEl = document.getElementById('seatCount');
+            const subtotalEl = document.getElementById('subtotal');
+            const inputsDiv = document.getElementById('selectedSeatInputs');
+
+            if (selectedSeats.size > 0) {
+                summary.style.display = 'flex';
+                countEl.textContent = selectedSeats.size;
+                subtotalEl.textContent = formatCurrency(totalPrice);
+
+                // Create hidden inputs for form submission
+                inputsDiv.innerHTML = '';
+                selectedSeats.forEach(id => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'seatIds';
+                    input.value = id;
+                    inputsDiv.appendChild(input);
+                });
+            } else {
+                summary.style.display = 'none';
+            }
+        }
+
+        // Format number as standard currency with two decimals
+        function formatCurrency(num) {
+            return num.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Validate at least one seat selected before submit
+        document.getElementById('seatForm').addEventListener('submit', function(e) {
+            if (selectedSeats.size === 0) {
+                e.preventDefault();
+                alert('Please select at least one seat.');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>All Bookings - BookMyTicket Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <a href="/admin/dashboard" style="font-weight:700;">Admin</a>
+            <div class="nav-user">
+                <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                <a href="/logout" style="font-size:0.85rem;">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>📋 All Bookings</h1>
+            <p>View all bookings across events</p>
+        </div>
+
+        <a href="/admin/dashboard" class="btn btn-secondary" style="margin-bottom:1rem;">← Back to Dashboard</a>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Event</th>
+                    <th>Venue</th>
+                    <th>Booked On</th>
+                    <th style="text-align:right;">Base ($)</th>
+                    <th style="text-align:right;">Tax ($)</th>
+                    <th style="text-align:right;">Total ($)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="booking : ${bookings}">
+                    <td><strong>#<span th:text="${booking.bookingId}">1</span></strong></td>
+                    <td th:text="${booking.eventName}">Event</td>
+                    <td th:text="${booking.venueName + ', ' + booking.city}">Venue</td>
+                    <td th:text="${#temporals.format(booking.bookingDate, 'dd-MM-yyyy')}">Date</td>
+                    <td style="text-align:right;">
+                        $<span th:text="${#numbers.formatDecimal(booking.baseAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </td>
+                    <td style="text-align:right;">
+                        $<span th:text="${#numbers.formatDecimal(booking.gstAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </td>
+                    <td style="text-align:right; font-weight:600;">
+                        $<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </td>
+                    <td>
+                        <span class="status-badge"
+                              th:classappend="'status-' + ${booking.status}"
+                              th:text="${booking.status}">Status</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

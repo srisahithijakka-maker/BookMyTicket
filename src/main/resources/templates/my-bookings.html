@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>My Bookings - BookMyTicket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+    <header class="navbar">
+        <a href="/" class="brand">BookMy<span>Ticket</span></a>
+        <nav>
+            <a href="/events">Events</a>
+            <a href="/bookings">My Bookings</a>
+            <th:block th:if="${isAdmin}">
+                <a href="/admin/dashboard">Admin</a>
+            </th:block>
+            <div class="nav-user">
+                <div class="avatar" th:text="${#strings.substring(userName, 0, 1)}">A</div>
+                <a href="/logout" style="font-size:0.85rem;">Logout</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+        <div class="page-header">
+            <h1>🎟️ My Bookings</h1>
+            <p>Your event ticket history</p>
+        </div>
+
+        <!-- Bookings Table -->
+        <div th:if="${!#lists.isEmpty(bookings)}">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Event</th>
+                        <th>Venue</th>
+                        <th>Booked On</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="booking : ${bookings}">
+                        <td>
+                            <strong>#<span th:text="${booking.bookingId}">1</span></strong>
+                        </td>
+                        <td th:text="${booking.eventName}">Event</td>
+                        <td th:text="${booking.venueName + ', ' + booking.city}">Venue</td>
+                        <td th:text="${#temporals.format(booking.bookingDate, 'dd-MM-yyyy')}">Date</td>
+                        <td style="font-weight:600;">
+                            ₹<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                        </td>
+                        <td>
+                            <span class="status-badge"
+                                  th:classappend="'status-' + ${booking.status}"
+                                  th:text="${booking.status}">confirmed</span>
+                        </td>
+                        <td>
+                            <a th:href="@{/bookings/{id}(id=${booking.bookingId})}" class="btn btn-sm btn-primary">View</a>
+                            <form th:if="${booking.status == 'confirmed'}"
+                                  th:action="@{/bookings/{id}/cancel(id=${booking.bookingId})}"
+                                  method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                        onclick="return confirm('Are you sure you want to cancel this booking?')">
+                                    Cancel
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${#lists.isEmpty(bookings)}" style="text-align:center; padding:4rem 0; color:var(--text-light);">
+            <h3>No bookings yet</h3>
+            <p>Browse events and book your first ticket!</p>
+            <a href="/events" class="btn btn-primary" style="margin-top:1rem;">Browse Events →</a>
+        </div>
+    </div>
+</body>
+</html>
